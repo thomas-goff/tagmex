@@ -90,10 +90,11 @@ export function createCategoryRepo(db: Database) {
           isSalary: categories.isSalary,
           isSavings: categories.isSavings,
           isArchived: categories.isArchived,
-          hasBudgetItem: sql<boolean>`${budgetItems.id} is not null`,
+          // exists, not a join: budget items are versioned by effective_from, so a join returned
+          // the category once per version and it showed up as a duplicate.
+          hasBudgetItem: sql<boolean>`exists (select 1 from ${budgetItems} where ${budgetItems.userId} = ${userId} and ${budgetItems.categoryId} = ${categories.id})`,
         })
         .from(categories)
-        .leftJoin(budgetItems, eq(budgetItems.categoryId, categories.id))
         .where(eq(categories.userId, userId))
         .orderBy(asc(categories.kind), asc(categories.sortOrder), asc(categories.name));
     },
